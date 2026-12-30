@@ -1,4 +1,5 @@
 import base64
+import hashlib
 import io
 import os
 from PIL import Image, ImageFilter
@@ -12,8 +13,8 @@ IG_URL = "https://www.instagram.com/roots_dance/"
 TRANSPARENT_1PX = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
 
 # Sizes used in WEB mode (sharp on high-DPI phones), keyed by role prefix.
-WEB_SIZES = {"slide": (1200, 86), "koyori_main": (1000, 90), "koyori_avatar": (240, 88),
-             "card": (1000, 84), "thumb": (1000, 84), "col": (900, 84), "bg": (1400, 74)}
+WEB_SIZES = {"slide": (1200, 88), "koyori_main": (1000, 90), "koyori_avatar": (240, 88),
+             "card": (1000, 86), "thumb": (1000, 88), "col": (900, 86), "bg": (1400, 74)}
 _WEB_KEY = [None]
 
 def b64_jpeg(filename, max_w, quality, blur_radius=0):
@@ -32,9 +33,12 @@ def b64_jpeg(filename, max_w, quality, blur_radius=0):
             im = im.filter(ImageFilter.GaussianBlur(radius=blur_radius))
         if WEB_MODE:
             os.makedirs(os.path.join(OUT_DIR, "img"), exist_ok=True)
-            im.save(os.path.join(OUT_DIR, "img", key + ".jpg"), format="JPEG",
+            out_path = os.path.join(OUT_DIR, "img", key + ".jpg")
+            im.save(out_path, format="JPEG",
                     quality=quality, optimize=True, progressive=True, subsampling=0)
-            return "img/" + key + ".jpg"
+            with open(out_path, "rb") as f:
+                ver = hashlib.sha1(f.read()).hexdigest()[:8]
+            return f"img/{key}.jpg?v={ver}"
         buf = io.BytesIO()
         im.save(buf, format="JPEG", quality=quality, optimize=True, progressive=True)
         return "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode("ascii")
