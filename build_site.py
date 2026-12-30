@@ -4,12 +4,25 @@ import os
 from PIL import Image, ImageFilter
 
 IMG_DIR = "/home/antigravity/roots-cheer/images"
-OUT_DIR = "/home/antigravity/roots-cheer"
+# WEB mode (ROOTS_WEB=1): build for GitHub Pages into docs/ with separate
+# high-resolution JPEG files instead of small embedded data URIs.
+WEB_MODE = os.environ.get("ROOTS_WEB") == "1"
+OUT_DIR = "/home/antigravity/roots-cheer/docs" if WEB_MODE else "/home/antigravity/roots-cheer"
 IG_URL = "https://www.instagram.com/roots_dance/"
 TRANSPARENT_1PX = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
 
+# Sizes used in WEB mode (sharp on high-DPI phones), keyed by role prefix.
+WEB_SIZES = {"slide": (1200, 86), "koyori_main": (1000, 90), "koyori_avatar": (240, 88),
+             "card": (1000, 84), "thumb": (1000, 84), "col": (900, 84), "bg": (1400, 74)}
+_WEB_KEY = [None]
+
 def b64_jpeg(filename, max_w, quality, blur_radius=0):
     path = os.path.join(IMG_DIR, filename)
+    key = _WEB_KEY[0]
+    if WEB_MODE:
+        role = next((r for r in WEB_SIZES if key.startswith(r)), None)
+        max_w, quality = WEB_SIZES[role]
+        blur_radius = 0  # CSS already softens backgrounds; keep the file crisp
     with Image.open(path) as im:
         im = im.convert("RGB")
         if im.width > max_w:
@@ -17,38 +30,47 @@ def b64_jpeg(filename, max_w, quality, blur_radius=0):
             im = im.resize((max_w, new_h), Image.Resampling.LANCZOS)
         if blur_radius > 0:
             im = im.filter(ImageFilter.GaussianBlur(radius=blur_radius))
+        if WEB_MODE:
+            os.makedirs(os.path.join(OUT_DIR, "img"), exist_ok=True)
+            im.save(os.path.join(OUT_DIR, "img", key + ".jpg"), format="JPEG",
+                    quality=quality, optimize=True, progressive=True, subsampling=0)
+            return "img/" + key + ".jpg"
         buf = io.BytesIO()
         im.save(buf, format="JPEG", quality=quality, optimize=True, progressive=True)
         return "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode("ascii")
 
+def _img(key, *args, **kw):
+    _WEB_KEY[0] = key
+    return b64_jpeg(*args, **kw)
+
 IMG = {
     # Crisp foreground Hero slider photos
-    "slide_sakura": b64_jpeg("real_sakura.jpg", 460, 56),
-    "slide_stage": b64_jpeg("real_stage.jpg", 460, 56),
-    "slide_plaza": b64_jpeg("real_plaza.jpg", 440, 50),
+    "slide_sakura": _img("slide_sakura", "real_sakura.jpg", 460, 56),
+    "slide_stage": _img("slide_stage", "real_stage.jpg", 460, 56),
+    "slide_plaza": _img("slide_plaza", "real_plaza.jpg", 440, 50),
     # Coach koyori main portrait & small circular avatar
-    "koyori_main": b64_jpeg("koyori_profile.jpg", 360, 66),
-    "koyori_avatar": b64_jpeg("koyori_profile.jpg", 88, 62),
+    "koyori_main": _img("koyori_main", "koyori_profile.jpg", 360, 66),
+    "koyori_avatar": _img("koyori_avatar", "koyori_profile.jpg", 88, 62),
     # Foreground feature cards (4 Reasons & Trial Guide)
-    "card_lesson": b64_jpeg("lesson.jpg", 350, 52),
-    "card_circle": b64_jpeg("circle.jpg", 350, 52),
-    "card_sakura": b64_jpeg("real_sakura.jpg", 350, 52),
-    "card_arrival": b64_jpeg("arrival.jpg", 350, 50),
-    "card_trial": b64_jpeg("trial.jpg", 350, 52),
+    "card_lesson": _img("card_lesson", "lesson.jpg", 350, 52),
+    "card_circle": _img("card_circle", "circle.jpg", 350, 52),
+    "card_sakura": _img("card_sakura", "real_sakura.jpg", 350, 52),
+    "card_arrival": _img("card_arrival", "arrival.jpg", 350, 50),
+    "card_trial": _img("card_trial", "trial.jpg", 350, 52),
     # Gallery & Column thumbnails
-    "thumb_sakura": b64_jpeg("real_sakura.jpg", 330, 50),
-    "thumb_stage": b64_jpeg("real_stage.jpg", 330, 50),
-    "thumb_plaza": b64_jpeg("real_plaza.jpg", 320, 46),
-    "col_lesson": b64_jpeg("lesson.jpg", 300, 48),
-    "col_circle": b64_jpeg("circle.jpg", 300, 48),
-    "col_trial": b64_jpeg("trial.jpg", 300, 48),
-    "col_sakura": b64_jpeg("real_sakura.jpg", 300, 48),
+    "thumb_sakura": _img("thumb_sakura", "real_sakura.jpg", 330, 50),
+    "thumb_stage": _img("thumb_stage", "real_stage.jpg", 330, 50),
+    "thumb_plaza": _img("thumb_plaza", "real_plaza.jpg", 320, 46),
+    "col_lesson": _img("col_lesson", "lesson.jpg", 300, 48),
+    "col_circle": _img("col_circle", "circle.jpg", 300, 48),
+    "col_trial": _img("col_trial", "trial.jpg", 300, 48),
+    "col_sakura": _img("col_sakura", "real_sakura.jpg", 300, 48),
     # Veiled / blurred section & header backgrounds (sit under 82-91% color overlay)
-    "bg_stage": b64_jpeg("real_stage.jpg", 200, 38, blur_radius=1.6),
-    "bg_sakura": b64_jpeg("real_sakura.jpg", 200, 38, blur_radius=1.6),
-    "bg_studio": b64_jpeg("studiobg.jpg", 180, 36, blur_radius=1.6),
-    "bg_lesson": b64_jpeg("lesson.jpg", 180, 36, blur_radius=1.4),
-    "bg_hero": b64_jpeg("hero.jpg", 180, 36, blur_radius=1.4),
+    "bg_stage": _img("bg_stage", "real_stage.jpg", 200, 38, blur_radius=1.6),
+    "bg_sakura": _img("bg_sakura", "real_sakura.jpg", 200, 38, blur_radius=1.6),
+    "bg_studio": _img("bg_studio", "studiobg.jpg", 180, 36, blur_radius=1.6),
+    "bg_lesson": _img("bg_lesson", "lesson.jpg", 180, 36, blur_radius=1.4),
+    "bg_hero": _img("bg_hero", "hero.jpg", 180, 36, blur_radius=1.4),
 }
 
 IG_ICON_SVG = """<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line></svg>"""
@@ -3398,12 +3420,14 @@ COLUMN_STANDALONE_HTML = f"""<!DOCTYPE html>
 
 with open(os.path.join(OUT_DIR, "index.html"), "w", encoding="utf-8") as f:
     f.write(INDEX_HTML)
-with open(os.path.join(OUT_DIR, "index_コピペ用.txt"), "w", encoding="utf-8") as f:
-    f.write(INDEX_HTML)
+if not WEB_MODE:
+    with open(os.path.join(OUT_DIR, "index_コピペ用.txt"), "w", encoding="utf-8") as f:
+        f.write(INDEX_HTML)
 with open(os.path.join(OUT_DIR, "column.html"), "w", encoding="utf-8") as f:
     f.write(COLUMN_STANDALONE_HTML)
-with open(os.path.join(OUT_DIR, "column_コピペ用.txt"), "w", encoding="utf-8") as f:
-    f.write(COLUMN_STANDALONE_HTML)
+if not WEB_MODE:
+    with open(os.path.join(OUT_DIR, "column_コピペ用.txt"), "w", encoding="utf-8") as f:
+        f.write(COLUMN_STANDALONE_HTML)
 
 print(f"Built index.html: {len(INDEX_HTML):,} bytes")
 print(f"Built column.html: {len(COLUMN_STANDALONE_HTML):,} bytes")
