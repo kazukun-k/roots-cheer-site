@@ -65,6 +65,7 @@ IMG = {
     "thumb_sakura": _img("thumb_sakura", "real_sakura.jpg", 330, 50),
     "thumb_stage": _img("thumb_stage", "real_stage.jpg", 330, 50),
     "thumb_plaza": _img("thumb_plaza", "real_plaza.jpg", 320, 46),
+    "thumb_yanaka": _img("thumb_yanaka", "real_yanaka.jpg", 330, 52),
     "col_lesson": _img("col_lesson", "lesson.jpg", 300, 48),
     "col_circle": _img("col_circle", "circle.jpg", 300, 48),
     "col_trial": _img("col_trial", "trial.jpg", 300, 48),
@@ -1023,10 +1024,10 @@ SHARED_CSS = r"""
       margin-top: 1px;
     }
 
-    /* 3 Real Photos Gallery + Instagram @roots_dance Card */
+    /* 4 Real Photos Gallery + Instagram @roots_dance Card */
     .real-gallery-grid {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(2, 1fr);
       gap: 20px;
       margin-bottom: 26px;
     }
@@ -2770,7 +2771,7 @@ INDEX_HTML = f"""<!DOCTYPE html>
           </ul>
         </div>
 
-        <!-- 3 Real Photos -->
+        <!-- 4 Real Photos -->
         <div class="real-gallery-grid" aria-label="発表ステージの雰囲気">
           <figure class="real-gallery-card">
             <div class="real-gallery-img">
@@ -2799,6 +2800,16 @@ INDEX_HTML = f"""<!DOCTYPE html>
             <figcaption class="real-gallery-caption">
               <span class="dot"></span>
               <span>青空の下でのびのびダンス</span>
+            </figcaption>
+          </figure>
+
+          <figure class="real-gallery-card">
+            <div class="real-gallery-img">
+              <img src="{IMG['thumb_yanaka']}" alt="地域のお祭りステージでポンポンを高く上げて踊るキッズチアメンバー" />
+            </div>
+            <figcaption class="real-gallery-caption">
+              <span class="dot" style="background:var(--yellow-500);"></span>
+              <span>地域のお祭りで元気いっぱい発表</span>
             </figcaption>
           </figure>
         </div>
